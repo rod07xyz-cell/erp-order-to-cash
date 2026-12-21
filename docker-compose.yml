@@ -1,0 +1,29 @@
+# Base de datos local del mini-ERP.
+# Uso:  docker compose up -d      (arranca PostgreSQL en el puerto 5432)
+#       docker compose down -v    (lo para y BORRA los datos, para empezar de cero)
+#
+# El esquema NO se crea aquí: lo crea Flyway cuando arranca el backend
+# (backend/src/main/resources/db/migration).
+
+services:
+  db:
+    image: postgres:16
+    container_name: erp-postgres
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: ${DB_USER:-erp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-erp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Se ejecuta solo la primera vez: crea la base erp_test para los tests JUnit
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-erp} -d erp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

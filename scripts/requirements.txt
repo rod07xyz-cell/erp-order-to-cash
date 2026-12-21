@@ -1,0 +1,7 @@
+requests>=2.32
+Faker>=30.0
+pandas>=2.2
+matplotlib>=3.9
+SQLAlchemy>=2.0
+psycopg[binary]>=3.2
+jupyter>=1.1

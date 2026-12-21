@@ -1,0 +1,42 @@
+### Recorrido completo de un pedido, a mano.
+### Ábrelo en IntelliJ (o VS Code con la extensión REST Client) y pulsa ▶ en cada petición, en orden.
+### Con curl, copia el método, la URL y el cuerpo.
+
+### 1. Alta de cliente (maestro)
+POST http://localhost:8080/clientes
+Content-Type: application/json
+
+{ "nombre": "Talleres Gijón S.L.", "nif": "B33999999", "diasPago": 30, "limiteCredito": 5000 }
+
+### 2. Catálogo de materiales
+GET http://localhost:8080/materiales
+
+### 3. Pedido: 2 monitores (id 3) y 3 horas de instalación (id 24). Cambia clienteId por el que devolvió el paso 1
+POST http://localhost:8080/pedidos
+Content-Type: application/json
+
+{ "clienteId": 1, "lineas": [ { "materialId": 3, "cantidad": 2 }, { "materialId": 24, "cantidad": 3 } ] }
+
+### 4. Entrega total (sin cuerpo = todo lo pendiente)
+POST http://localhost:8080/pedidos/1/entregas
+
+### 5. Factura de la entrega (genera el asiento 430 / 700 / 477)
+POST http://localhost:8080/entregas/1/factura
+
+### 6. Cobro parcial (genera el asiento 572 / 430)
+POST http://localhost:8080/facturas/1/cobros
+Content-Type: application/json
+
+{ "importe": 200.00 }
+
+### 7. Flujo de documentos del pedido
+GET http://localhost:8080/pedidos/1
+
+### 8. Ficha del cliente con su riesgo y su crédito disponible
+GET http://localhost:8080/clientes/1
+
+### 9. Error de negocio: cobrar más de lo pendiente → 422 COBRO_EXCEDE_PENDIENTE
+POST http://localhost:8080/facturas/1/cobros
+Content-Type: application/json
+
+{ "importe": 99999 }

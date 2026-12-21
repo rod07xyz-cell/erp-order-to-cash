@@ -1,0 +1,103 @@
+{
+  "name": "CRM → ERP: lead ganado a pedido",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-ganado",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5b1d1c7e-0001-4a3a-9a01-000000000001",
+      "name": "Lead ganado",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "lead-ganado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/clientes",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ nombre: $json.body.empresa, nif: $json.body.nif, diasPago: $json.body.diasPago ?? 30, limiteCredito: $json.body.limiteCredito ?? 5000 }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "5b1d1c7e-0002-4a3a-9a01-000000000002",
+      "name": "Alta de cliente en el ERP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 201 = cliente nuevo; 409 = ya existía (mismo NIF) y el ERP devuelve su id.\nconst r = $input.first().json;\nlet clienteId;\nif (r.statusCode === 201) {\n  clienteId = r.body.id;\n} else if (r.statusCode === 409) {\n  clienteId = r.body.detalle.clienteId;\n} else {\n  throw new Error(`El ERP rechazó el alta (${r.statusCode}): ${JSON.stringify(r.body)}`);\n}\nconst lead = $('Lead ganado').first().json.body;\nreturn [{ json: { clienteId, lineas: lead.lineas } }];"
+      },
+      "id": "5b1d1c7e-0003-4a3a-9a01-000000000003",
+      "name": "Id del cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/pedidos",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ clienteId: $json.clienteId, lineas: $json.lineas }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "5b1d1c7e-0004-4a3a-9a01-000000000004",
+      "name": "Crear pedido en el ERP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ clienteId: $('Id del cliente').first().json.clienteId, estadoHttp: $json.statusCode, respuestaErp: $json.body }) }}",
+        "options": {}
+      },
+      "id": "5b1d1c7e-0005-4a3a-9a01-000000000005",
+      "name": "Responder al CRM",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 0]
+    }
+  ],
+  "connections": {
+    "Lead ganado": {
+      "main": [[{ "node": "Alta de cliente en el ERP", "type": "main", "index": 0 }]]
+    },
+    "Alta de cliente en el ERP": {
+      "main": [[{ "node": "Id del cliente", "type": "main", "index": 0 }]]
+    },
+    "Id del cliente": {
+      "main": [[{ "node": "Crear pedido en el ERP", "type": "main", "index": 0 }]]
+    },
+    "Crear pedido en el ERP": {
+      "main": [[{ "node": "Responder al CRM", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

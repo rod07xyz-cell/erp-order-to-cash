@@ -1,5 +1,28 @@
-# Compiled class file
+# Secretos
+.env
+
+# Java / Maven
+backend/target/
 *.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# --- Plantilla Java original de GitHub ---
+# Compiled class file
 
 # Log file
 *.log
